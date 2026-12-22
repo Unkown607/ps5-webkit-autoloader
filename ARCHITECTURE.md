@@ -20,7 +20,9 @@ firmware data, and binary payloads are pre-cached individually via HTML5 AppCach
 and requested via standard relative URLs. This keeps the JavaScript heap virtually empty
 when Wobkot starts, avoiding Out-Of-Memory (OOM) crashes on the PS5.
 
-The autoloader runs `payloads/autoloader.js` first as its selection orchestrator:
+On 3.00–13.60 the autoloader runs `payloads/autoloader.js` first as its selection
+orchestrator (14.20 skips this stack and uses `vendor/fontranges1420/main.js`; see
+the 14.20 runtime section below):
 
 1. `isElfldrRunning(api)` probes `127.0.0.1:9021` via loopback TCP connect. If an
    ELF loader is already accepting connections, the environment is already active:
@@ -41,7 +43,7 @@ The autoloader runs `payloads/autoloader.js` first as its selection orchestrator
 
 The installation and dispatch flow is fully automated:
 
-1. The installer page loads. On all supported firmwares (3.00–13.60), caching
+1. The installer page loads. On all supported firmwares (3.00–13.60 and 14.20), caching
    starts immediately without user intervention or manual exploit pickers.
 2. The server withholds `manifest="/cache.appcache"` only when the requesting
    firmware is unsupported, stopping AppCache before it begins. Supported
@@ -66,7 +68,8 @@ range for the Wobkot/Relapse path is 3.00–13.60.
 `boot.fast.js`) instead of Wobkot/Relapse. The vendored chain runs the CSSFontFace
 `fontRanges` UAF → native SROP → GPU stale-PTE fd-table reclaim → fake-pipe kernel
 read/write → `ucred` root → `security_flags` → SceShellUI sandbox escape → `jitshm`
-shellcode, then loads the vendored `elfldr.ps5.elf` (v0.50) on `127.0.0.1:9021`.
+shellcode, then loads the vendored `elfldr.ps5.elf` (stock v0.50), whose `socksrv`
+listens on TCP `9021` (`0.0.0.0`); the native handoff connects to `127.0.0.1:9021`.
 
 The homescreen app runs from AppCache without the installer's `18181` HTTP server,
 so `boot.fast.js` fetches the cached `ps5-unified-autoloader` ELF and streams it
@@ -127,7 +130,7 @@ for offline pages, or the installer ELF for the PC setup host.
 ## Offline installation
 
 The installer serves on `127.0.0.1:18181` only. On all supported firmwares
-(3.00–13.60), caching begins immediately without manual selection prompts. The
+(3.00–13.60 and 14.20), caching begins immediately without manual selection prompts. The
 page displays AppCache download progress and calls `/install` once caching completes
 (`cached`, `noupdate`, or `updateready`). The unified autoloader page (`index.html`)
 is cached. The installer validates the version marker before creating the homescreen
@@ -171,9 +174,10 @@ the final payload: ELF staging, hand-off to elfldr, short socket writes, and cle
 immediate automatic caching on bare load, error handling, repair confirmation and
 pointer redirection.
 `tools/test_selection_flow.js` checks that automatic caching begins across all
-supported firmwares, that unsupported firmwares are gated and rejected, that the
-pointer routes to `index.html`, that `selectExploit()` dispatches Wobkot Relapse,
-that `autoloader.js` runs first and refuses to execute the final
+supported firmwares (including 14.20), that unsupported firmwares are gated and
+rejected, that the pointer routes to `index.html`, that the 14.20 page dispatches
+the vendored fontRanges runtime, that 3.00–13.60 `selectExploit()` dispatches
+Wobkot Relapse, that `autoloader.js` runs first and refuses to execute the final
 `autoload.js` handoff after an exploit failure, and that the modular Wobkot files
 are staged and cached. `SIMULATE=1|2` builds and
 `tools/build_cache_corruption_test_elfs.sh` cover failed-cache repair.

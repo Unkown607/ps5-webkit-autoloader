@@ -7,7 +7,7 @@ served normally via HTTP or cached individually via AppCache:
   - style.css, app.js
   - src/ (runtime scripts from remote-loader)
   - vendor/wobkot/ (Wobkot firmware implementation and deferred kernel scripts)
-  - vendor/fontranges1420/ (PS5 14.20 fontRanges chain, byte-for-byte vendored)
+  - vendor/fontranges1420/ (PS5 14.20 fontRanges chain, vendored with autoloader hooks)
   - offsets/ and the private ROP worker used by the Wobkot userland runtime
   - shared/ (shellcode and elfldr daemon)
   - payloads/ (autoloader orchestrator, Wobkot Relapse, autoload.js)

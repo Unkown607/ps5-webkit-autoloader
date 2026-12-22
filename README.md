@@ -28,6 +28,10 @@ This autoloader does it differently:
 
 ## Setup Instructions
 
+> These release-asset instructions target the upstream 3.00–13.60 builds. The
+> Unkown607 fork does not publish a 14.20 release artifact yet; 14.20 users should
+> build and install from source using [PS5 14.20 (Unkown607 fork)](#ps5-1420-unkown607-fork) below.
+
 There are two ways to set up the autoloader, depending on whether you're already jailbroken.
 
 ### Already jailbroken? Just load the installer ELF
@@ -43,8 +47,8 @@ If you aren't jailbroken yet, you'll need to host the exploit locally on your PC
 
 1. Download `webkit-autoloader-host.py` (or the `.exe`) from the [Releases](https://github.com/itsPLK/ps5-webkit-autoloader/releases) and run it on a PC on your network.
 2. On your PS5, set your network's DNS server to your PC's IP address.
- 3. Open the **User's Guide** from Settings to run the installer, which adds the **WebKit Autoloader** app to your homescreen.
- 4. **Reboot once**, then launch **WebKit Autoloader** from the homescreen.
+3. Open the **User's Guide** from Settings to run the installer, which adds the **WebKit Autoloader** app to your homescreen.
+4. **Reboot once**, then launch **WebKit Autoloader** from the homescreen.
 
 ## PS5 14.20 (Unkown607 fork)
 
@@ -60,17 +64,24 @@ fontRanges chain. It requires no `kstuff`; all modifications are temporary per b
   native ROP/SROP → GPU stale-PTE fd-table reclaim → fake-pipe kernel read/write →
   `ucred` root → `security_flags` write → SceShellUI sandbox escape → `jitshm`
   shellcode.
-- It loads the vendored `vendor/fontranges1420/elfldr.ps5.elf` (elfldr v0.50) and
-  starts `socksrv` on `127.0.0.1:9021`.
+- It loads the vendored `vendor/fontranges1420/elfldr.ps5.elf` (stock elfldr v0.50)
+  which starts `socksrv` on TCP `9021`.
 - **Native payload handoff:** the homescreen launch cannot use the installer's
   `18181` HTTP server, so `boot.fast.js` fetches the cached
   `ps5-unified-autoloader` ELF from AppCache and streams it over a raw loopback
-  socket to `127.0.0.1:9021` using SROP syscalls (`socket/connect/write/close`).
+  socket to the **connect address** `127.0.0.1:9021` using SROP syscalls
+  (`socket/connect/write/close`).
 - `ps5-unified-autoloader` loads `ps5_autoloader/autoload.txt` if one is present on
   USB/internal storage; otherwise it sends embedded **Payload Manager v0.6.6** to
   `9021`, and the web UI comes up at `http://<PS5-IP>:8084`.
 - On 14.20 the chain currently runs as one synchronous ~35–40 s JS turn; the page
   log updates when the run finishes. Keep the browser page open until then.
+
+> **Security note (14.20):** the vendored `elfldr.ps5.elf` is stock elfldr v0.50;
+> its `socksrv` binds `0.0.0.0:9021`, not localhost. The `127.0.0.1` address above is
+> only what the in-console handoff connects to. TCP 9021 is an unauthenticated
+> root-level payload server until reboot; use a trusted LAN only, never expose it to
+> the internet, and reboot when finished.
 
 ### Local build and install on 14.20
 
@@ -82,41 +93,69 @@ fontRanges chain. It requires no `kstuff`; all modifications are temporary per b
    git submodule update --init --recursive
    ```
 
-2. Build the installer and/or PC host. Upstream Docker recipe:
+2. Build the installer and/or PC host. `./build_release.sh` uses Docker (the
+   upstream SDK image; not pinned to the v0.50 SDK commit tested below) and writes
+   versioned installer ELF + PC host artifacts:
 
    ```sh
    ./build_release.sh
    ```
 
-   For a direct build, use a PS5 payload SDK (the tested recipe uses SDK v0.50) and
-   build static `libmicrohttpd` 1.0.1 into the SDK target first (see
-   `third_party/ps5-webkit-remote-loader/build_deps.sh`), then:
+   For a direct build with the tested PS5 payload SDK v0.50, install static
+   `libmicrohttpd` 1.0.1 into `$SDK/target` first. `build_deps.sh` hardcodes
+   `--prefix=/opt/ps5-payload-sdk/target`; for a custom SDK path build libmicrohttpd
+   with `--host=x86_64-pc-freebsd12 --disable-shared --enable-static
+   --disable-curl --disable-examples --prefix=<SDK>/target`, then run:
 
    ```sh
    rm -f installer.elf
    make all SDK=/path/to/ps5-payload-sdk
    ```
 
-  `make icons` generates the gitignored `assets/icon0.png` / `assets/icon.ico`
-  (requires `rsvg-convert` from `librsvg2-bin`, or macOS QuickLook; the Docker
-  build image includes `rsvg-convert`). Run `make test` for the local checks.
+   `SDK=` must be passed on the `make` command line (the Makefile uses `:=`).
+   `make all` also invokes `make icons`, which generates the gitignored
+   `assets/icon0.png` / `assets/icon.ico` (requires `rsvg-convert` from
+   `librsvg2-bin`, or macOS QuickLook; the Docker image includes it). `make test`
+   needs Node.js; `tools/download_deps.sh` fetches the pinned itsPLK
+   elfldr/unified-autoloader assets unless `build/deps/` is already populated.
+   To build only the PC host from an existing installer:
+
+   ```sh
+   make host HOST_PAYLOAD=webkit-autoloader-installer_v<version>.elf
+   ```
+
+   The generated `webkit-autoloader-host.py` embeds the modular page + installer
+   ELF; run it with sudo and set the PS5 DNS to the PC IP, then open User's Guide.
+   Local no-DNS/no-HTTPS check: `python3 webkit-autoloader-host.py --no-dns
+   --no-https --http-port 8123`. See `pc-host/README.md`.
 
 3. Get TCP `9021` up once: either run the
    [PS5-14.20-WebKit-Chain](https://github.com/Unkown607/PS5-14.20-WebKit-Chain)
-   User's Guide route, or use any already-running jailbroken `elfldr`. Upload the
-   installer:
+   User's Guide route (known-tested boot path), or use any already-running
+   jailbroken `elfldr`. Upload the installer:
 
    ```sh
    nc -N <PS5-IP> 9021 < installer.elf   # older nc: nc -q0
    ```
 
    The installer opens the browser, caches the offline app and creates the
-   **WebKit Autoloader** homescreen shortcut. Wait for `cached successfully!`.
+   **WebKit Autoloader** homescreen shortcut. The browser page reports
+   `Installed successfully`; the console notification reports
+   `WebKit Autoloader v<version> cached successfully!`.
 
 4. Reboot the console and launch **WebKit Autoloader** from the homescreen. After
    the chain finishes (~35–40 s), open `http://<PS5-IP>:8084` for Payload Manager
    (unless an `autoload.txt` config is present; see Option 2 above). No PC or DNS
    redirection is needed for normal homescreen launches.
+
+### Verified build note
+
+Verified on 2026-12-22 on a retail PS5 Pro, firmware 14.20:
+`feat/fw1420-fontranges` at `f3d2494` (original 5-line log UI) reached
+`p12esc2-elx-ret out=0`, opened TCP `9021`, streamed the cached unified-autoloader
+ELF to it, and brought up Payload Manager `0.6.6` on `:8084` with 68 payloads
+listed (`autoload.txt` absent). The 14.20 UI log appears when the synchronous chain
+returns; it is not streamed live.
 
 ## How to Use
 
@@ -160,7 +199,7 @@ The latest installer payload will re-create the homescreen app and refresh the c
 <Details>
 <Summary><i>How to use a custom ELF Loader?</i></Summary>
 
-The autoloader uses a custom version of **elfldr** that only accepts connections from the PS5 itself (localhost). This improves security by preventing unauthorized devices on your network from sending payloads to your console.
+The upstream 3.00–13.60 autoloader uses a custom version of **elfldr** that only accepts connections from the PS5 itself (localhost). This improves security by preventing unauthorized devices on your network from sending payloads to your console. The 14.20 fork instead vendors stock elfldr v0.50 (`0.0.0.0:9021`); see the security note in the 14.20 section.
 
 If you want to use a "normal" ELF Loader that allows sending payloads from any device, you can simply load it through **Payload Manager**.
 
@@ -198,7 +237,8 @@ If you want to create or test your own WebKit payloads, check out [ps5-webkit-re
 
 * **[ufm42](https://github.com/ufm42)** — [Wobkot](https://github.com/ufm42/wobkot), the active userland, ROP, and Relapse base
 * **[soniciso1](https://github.com/soniciso1)**, **[ntfargo](https://github.com/ntfargo)** & contributors — [Relapse](https://github.com/soniciso1/relapse)
-* **[john-tornblom](https://github.com/john-tornblom)** — [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk/) and [elfldr](https://github.com/ps5-payload-dev/elfldr)
+* **[john-tornblom](https://github.com/john-tornblom)** — [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk/) and [elfldr](https://github.com/ps5-payload-dev/elfldr). The vendored 14.20 `vendor/fontranges1420/elfldr.ps5.elf` is stock elfldr v0.50 from commit `569a642092ede64a5fc15f5f859d810bc20fe6e3` (GPL-3.0-or-later; matching source in the [PS5-14.20-WebKit-Chain](https://github.com/Unkown607/PS5-14.20-WebKit-Chain) `elfldr-src/` directory).
+* **[Unkown607](https://github.com/Unkown607)** — PS5 14.20 `fontRanges` chain integration and native payload handoff. The vendored `vendor/fontranges1420/` tree is adapted from PS5-14.20-WebKit-Chain (MIT) with autoloader hooks; see its `LICENSE`.
 * See [ps5-webkit-remote-loader](https://github.com/itsPLK/ps5-webkit-remote-loader) for runtime and toolchain credits.
 * Everyone else contributing to the PS5 homebrew scene.
 
