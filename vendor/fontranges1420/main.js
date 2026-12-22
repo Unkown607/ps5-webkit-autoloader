@@ -84,62 +84,6 @@
     });
   }
 
-  function sleep(ms) {
-    return new Promise(function (resolve) { setTimeout(resolve, ms); });
-  }
-
-  function tryElfldrRequest(url) {
-    return new Promise(function (resolve) {
-      var done = false;
-      function finish(value) {
-        if (done) return;
-        done = true;
-        resolve(value);
-      }
-      var xhr;
-      try {
-        xhr = new XMLHttpRequest();
-        xhr.open('GET', url, true);
-        xhr.timeout = 60000;
-        xhr.onreadystatechange = function () {
-          if (xhr.readyState >= 2) finish('accepted');
-        };
-        xhr.onload = function () { finish('accepted'); };
-        xhr.onerror = function () { finish('error'); };
-        xhr.ontimeout = function () { finish('error'); };
-        xhr.send();
-      } catch (error) {
-        finish('error');
-      }
-      setTimeout(function () {
-        if (xhr && xhr.readyState >= 2) finish('accepted');
-        else finish('error');
-      }, 1000);
-    });
-  }
-
-  async function requestPayload() {
-    var cfg = (typeof window !== 'undefined' && window.FONTRANGES1420) || {};
-    var loaderCfg = (typeof window !== 'undefined' && window.LOADER_CONFIG) || {};
-    var payloadPath = cfg.payload || loaderCfg.PAYLOAD_ELF || 'autoload.elf';
-    var payloadUrl = payloadPath;
-    try {
-      payloadUrl = new URL(payloadPath, document.baseURI).href;
-    } catch (ignore) {}
-    var target = 'http://127.0.0.1:9021/?uri=' + encodeURIComponent(payloadUrl);
-    logger.info('Autoload: requesting ' + payloadUrl + ' via elfldr');
-    for (var attempt = 1; attempt <= 40; attempt++) {
-      var outcome = await tryElfldrRequest(target);
-      if (outcome === 'accepted') {
-        logger.info('Autoload: request accepted by elfldr (attempt ' + attempt + ')');
-        return true;
-      }
-      await sleep(250);
-    }
-    logger.error('Autoload: elfldr did not accept payload request on 9021');
-    return false;
-  }
-
   async function main() {
     await load_script(BASE + 'src/core.js');
     logger.init();
@@ -161,10 +105,7 @@
     await load_script(BASE + 'src/firmware/impl.js');
     await load_script(BASE + 'src/webkit/arw.js');
 
-    var bootScript = /(?:\?|&)(?:full|debug|slow)=1\b/.test(window.location.search)
-      ? 'src/native/boot.original.js'
-      : 'src/native/boot.fast.js';
-    await load_script(BASE + bootScript);
+    await load_script(BASE + 'src/native/boot.fast.js');
     await load_script(BASE + 'src/native/rop.js');
     await load_script(BASE + 'src/native/call.js');
     await load_script(BASE + 'src/native/arena.js');
@@ -177,7 +118,6 @@
       return;
     }
     logger.info('pid = ' + result.verdict);
-    await requestPayload();
   }
 
   main().catch(function (error) {

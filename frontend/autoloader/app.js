@@ -79,6 +79,11 @@
       update(88, 'Loading ELF loader...');
     } else if (/p12esc2-elx-ret\|out=0/i.test(text)) {
       update(92, 'ELF loader ready...');
+    } else if (/p12esc2-payload-fetch/i.test(text)) {
+      update(96, 'Loading autoload payload...');
+    } else if (/p12esc2-payload-sent\|.*ok=1/i.test(text)) {
+      sent = true;
+      update(100, 'Autoload payload sent to elfldr.', 'done');
     } else if (/Autoload: requesting/i.test(text)) {
       update(96, 'Loading autoload payload...');
     } else if (/Autoload: request accepted by elfldr/i.test(text)) {

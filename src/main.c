@@ -78,6 +78,7 @@ int main(void) {
     struct MHD_Daemon *daemon;
     pid_t pid;
 
+    setvbuf(stdout, NULL, _IONBF, 0);
     syscall(SYS_thr_set_name, -1, WKALI_THREAD_NAME);
 
     /* Kill previous installer instances */
