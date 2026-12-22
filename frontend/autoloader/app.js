@@ -71,7 +71,20 @@
       return;
     }
     if (finished) return;
-    if (/Autoload: sent \d+ bytes/.test(text)) {
+    if (/fontRanges native entry/i.test(text)) {
+      update(10, 'Starting WebKit exploit...');
+    } else if (/p12fd-free-reclaim|P12FD_GPU_WRITE/i.test(text)) {
+      update(70, 'Kernel read/write ready...');
+    } else if (/p12esc2-elx-fetch/i.test(text)) {
+      update(88, 'Loading ELF loader...');
+    } else if (/p12esc2-elx-ret\|out=0/i.test(text)) {
+      update(92, 'ELF loader ready...');
+    } else if (/Autoload: requesting/i.test(text)) {
+      update(96, 'Loading autoload payload...');
+    } else if (/Autoload: request accepted by elfldr/i.test(text)) {
+      sent = true;
+      update(100, 'Payload handoff sent to elfldr.', 'done');
+    } else if (/Autoload: sent \d+ bytes/.test(text)) {
       sent = true;
       update(98, 'Finishing autoload...');
     } else if (/Staging and sending|Autoload: staging/i.test(text)) update(95, 'Loading autoload payload...');

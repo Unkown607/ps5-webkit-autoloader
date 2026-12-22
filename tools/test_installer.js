@@ -117,6 +117,8 @@ const runInstaller = options => setup('frontend/installer-page/index.html',
   // 2. On bare load, caching starts immediately without user prompt or clicks.
   const bare = setup('frontend/installer-page/index.html', { fw: '11.00' });
   assert(Object.keys(bare.listeners).length > 0, 'caching must start immediately on supported firmware');
+  const bare1420 = setup('frontend/installer-page/index.html', { fw: '14.20' });
+  assert(Object.keys(bare1420.listeners).length > 0, '14.20 must start caching immediately too');
   assert.equal(bare.nodes.progress.hidden, false);
   assert.equal(bare.logRequests[0].path, '/logs?pos=0');
   bare.logRequests[0].status = 200;
@@ -233,6 +235,10 @@ const runInstaller = options => setup('frontend/installer-page/index.html',
     assert.equal(pointer.target(), incomplete ? undefined : '/app/test-version/index.html');
     if (incomplete) assert.match(pointer.nodes.status.textContent, /incomplete/);
   }
+
+  const p1420 = setup('frontend/pointer/index.html', { fw: '14.20' });
+  await flush();
+  assert.equal(p1420.target(), '/app/test-version/index.html', '14.20 pointer must redirect');
 
   const pUnsupported = setup('frontend/pointer/index.html', { fw: '2.50' });
   await flush();

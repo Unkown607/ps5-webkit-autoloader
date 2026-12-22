@@ -47,6 +47,11 @@ with tempfile.TemporaryDirectory() as temporary:
     require(present("payloads/autoloader.js"), "selection orchestrator was not staged")
     require(present("payloads/relapse.js"), "Wobkot Relapse wrapper was not staged")
     require(present("payloads/autoload.js"), "final ELF handoff was not staged")
+    require(present("vendor/fontranges1420/main.js"), "14.20 chain entry was not staged")
+    require(present("vendor/fontranges1420/src/core.js"), "14.20 chain core was not staged")
+    require(present("vendor/fontranges1420/src/native/boot.fast.js"), "14.20 chain fast boot was not staged")
+    require(present("vendor/fontranges1420/src/webkit/arw.js"), "14.20 chain ARW was not staged")
+    require(present("vendor/fontranges1420/elfldr.ps5.elf"), "14.20 elfldr was not staged")
     require(not present("payloads/stale.js"), "unreferenced payloads survived the clean build")
     require(not present("payloads/lua/relapse.lua"), "stale Lua Relapse survived the clean build")
     require(present("offsets/7.61.js"), "firmware offsets were not staged")
@@ -70,5 +75,8 @@ with tempfile.TemporaryDirectory() as temporary:
     ]
     require(all(position >= 0 for position in order), "modular index is missing Wobkot or orchestrator")
     require(order == sorted(order), "Wobkot scripts or first payload are out of order")
+    require("fw === '14.20'" in html, "modular index is missing the 14.20 dispatch")
+    require("vendor/fontranges1420/main.js" in html, "modular index is missing the 14.20 entry")
+    require("window.FONTRANGES1420" in html, "modular index is missing the 14.20 config")
 
 print("Modular Wobkot staging passed")

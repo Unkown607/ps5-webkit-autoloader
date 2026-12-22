@@ -7,6 +7,7 @@ served normally via HTTP or cached individually via AppCache:
   - style.css, app.js
   - src/ (runtime scripts from remote-loader)
   - vendor/wobkot/ (Wobkot firmware implementation and deferred kernel scripts)
+  - vendor/fontranges1420/ (PS5 14.20 fontRanges chain, byte-for-byte vendored)
   - offsets/ and the private ROP worker used by the Wobkot userland runtime
   - shared/ (shellcode and elfldr daemon)
   - payloads/ (autoloader orchestrator, Wobkot Relapse, autoload.js)
@@ -104,6 +105,10 @@ def main():
             "src/ps5/relapse.js",
         ),
     )
+    fontranges_dir = os.path.join(repo_root, "vendor", "fontranges1420")
+    if not os.path.isdir(fontranges_dir):
+        raise SystemExit("vendored 14.20 fontRanges chain missing: " + fontranges_dir)
+    copy_tree(fontranges_dir, os.path.join(output_dir, "vendor", "fontranges1420"))
     for relative in RETIRED_RUNTIME_FILES:
         retired = os.path.join(output_dir, "src", relative)
         if os.path.isfile(retired):

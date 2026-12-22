@@ -14,25 +14,51 @@
     <div id="hud-fw">FW --</div>
   </div>
 
-  <script src="./src/wobkot_bootstrap.js"></script>
-  <script src="./vendor/wobkot/src/misc.js"></script>
-  <script src="./vendor/wobkot/src/ps5/impl.js"></script>
-  <script src="./vendor/wobkot/src/userland.js"></script>
-  <script src="./src/wobkot_adapter.js"></script>
   <script>
-    window.WKAL_PAGE = { version: "[[VERSION_PLACEHOLDER]]", buildTime: "[[BUILD_TIME_PLACEHOLDER]]" };
-    window.LOADER_CONFIG = {
-      ELFLDR_ELF: "shared/[[ELFLDR_FILENAME]]"
-    };
-    window.STANDALONE = {
-      title: "WebKit Autoloader v[[VERSION_PLACEHOLDER]] by PLK (built [[BUILD_TIME_PLACEHOLDER]])",
-      modular: true,
-      payloads: [
-        { name: "autoloader.js", url: "payloads/autoloader.js", args: ["[[PAYLOAD_ELF_FILENAME]]"] }
-      ]
-    };
+    (function () {
+      window.WKAL_PAGE = {
+        version: "[[VERSION_PLACEHOLDER]]",
+        buildTime: "[[BUILD_TIME_PLACEHOLDER]]"
+      };
+      window.LOADER_CONFIG = {
+        ELFLDR_ELF: "shared/[[ELFLDR_FILENAME]]"
+      };
+      window.FONTRANGES1420 = {
+        elfldr: "vendor/fontranges1420/elfldr.ps5.elf",
+        payload: "[[PAYLOAD_ELF_FILENAME]]"
+      };
+
+      var match = /PlayStation 5\/(\d+\.\d+)/.exec(navigator.userAgent);
+      var params = typeof location !== 'undefined' && location.search ? new URLSearchParams(location.search) : null;
+      var fwArg = params ? params.get('fw') : null;
+      if (!match && fwArg) match = ['PlayStation 5/' + fwArg, fwArg];
+      var fw = match ? match[1] : '';
+
+      function load(src, isModule) {
+        document.write('<scr' + 'ipt ' + (isModule ? 'type="module" ' : '') + 'src="' + src + '"></scr' + 'ipt>');
+      }
+
+      if (fw === '14.20') {
+        // 14.20 uses the vendored fontRanges chain (own ARW/ROP runtime).
+        load('./app.js');
+        load('./vendor/fontranges1420/main.js');
+      } else {
+        load('./src/wobkot_bootstrap.js');
+        load('./vendor/wobkot/src/misc.js');
+        load('./vendor/wobkot/src/ps5/impl.js');
+        load('./vendor/wobkot/src/userland.js');
+        load('./src/wobkot_adapter.js');
+        window.STANDALONE = {
+          title: "WebKit Autoloader v[[VERSION_PLACEHOLDER]] by PLK (built [[BUILD_TIME_PLACEHOLDER]])",
+          modular: true,
+          payloads: [
+            { name: "autoloader.js", url: "payloads/autoloader.js", args: ["[[PAYLOAD_ELF_FILENAME]]"] }
+          ]
+        };
+        load('./app.js');
+        load('./src/site.js', true);
+      }
+    }());
   </script>
-  <script src="./app.js"></script>
-  <script type="module" src="./src/site.js"></script>
 </body>
 </html>
