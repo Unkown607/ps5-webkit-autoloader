@@ -9,7 +9,7 @@
 // while 14.10 wk_ret is 0x1750. All 14.10 text RVAs below include that bias.
 // Data/GOT offsets are already in the same module-relative convention (measured).
 // There are no trusted 14.20 libkernel symbols; the syscall gadget is discovered
-// from the libkernel GOT cluster at runtime in boot.js.
+// from the libkernel GOT cluster at runtime in boot.fast.js.
 
 //#region 14.20
 const OFFSETS = {
