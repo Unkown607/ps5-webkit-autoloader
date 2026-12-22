@@ -71,7 +71,31 @@
       return;
     }
     if (finished) return;
-    if (/fontRanges native entry/i.test(text)) {
+    if (/WebKit ARW memory reader|WebKit stage memory handed|callback graph wired|SROP stage page|SROP context/i.test(text)) {
+      update(12, 'Preparing WebKit exploit...');
+    } else if (/Shared memory mapped|Victim memory mapped|GPU command submitted|GPU DMA round-trip|\/dev\/gc opened/i.test(text)) {
+      update(28, 'GPU and memory primitives ready...');
+    } else if (/Growing fd table|fd-table reclaimed|fd-table boundary|Fake fd entry|Kernel pointer leak|ucred pointer|Prison pointer|Fake pipe channel|SIGIO hook|Kernel read\/write channel/i.test(text)) {
+      update(42, 'Kernel read/write primitives...');
+    } else if (/WebContent proc|WebContent ucred|Fake pipe forged|Current uid|Writing uid=0|uid=0 credentials confirmed|Root access confirmed/i.test(text)) {
+      update(55, 'Escalating privileges...');
+    } else if (/security_flags/i.test(text)) {
+      update(65, 'Debug Settings unlocked...');
+    } else if (/page-table leaf|GPU copy mapping|Patching GPU|GPU physical write|GPU write verified/i.test(text)) {
+      update(70, 'GPU physical write...');
+    } else if (/Inspecting filesystem|Root filesystem vnode|Scanning processes|Swapping root|Testing sandbox|filedesc vnodes swapped/i.test(text)) {
+      update(78, 'Escaping sandbox...');
+    } else if (/Sandbox escape verified|jitshm RW mapping|Native code copied|Native shellcode|Kernel syscall table|ELF loader smoke|Creating jitshm mapping|jitshm RWX mapping|Payload_args pipes|SDK payload_args/i.test(text)) {
+      update(85, 'Preparing ELF loader...');
+    } else if (/elfldr loaded|elfldr relocated|ELF loader started/i.test(text)) {
+      update(90, 'ELF loader ready...');
+    } else if (/Autoload payload loaded/i.test(text)) {
+      update(96, 'Loading autoload payload...');
+    } else if (/Payload sent to elfldr/i.test(text)) {
+      sent = true;
+      finished = true;
+      update(100, 'Payload handoff sent to elfldr.', 'done');
+    } else if (/fontRanges native entry/i.test(text)) {
       update(10, 'Starting WebKit exploit...');
     } else if (/p12fd-free-reclaim|P12FD_GPU_WRITE/i.test(text)) {
       update(70, 'Kernel read/write ready...');

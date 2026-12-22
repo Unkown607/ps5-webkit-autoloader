@@ -1581,6 +1581,85 @@ function beacon(tag, data) {
   beacon_count++;
 }
 
+const FR1420_MILESTONE_LOG = {
+  'READER': 'WebKit ARW memory reader ready',
+  'HANDOFF_READY': 'WebKit stage memory handed off',
+  'GRAPH-WIRED': 'FontFace callback graph wired',
+  'p12-mprotect': 'SROP stage page armed',
+  'getcontext': 'SROP context captured',
+  'p12-shm-open': 'Shared memory mapped',
+  'p12v-mmap': 'Victim memory mapped',
+  'p12-gpu-submit': 'GPU command submitted',
+  'p12-gpu-dma-ok': 'GPU DMA round-trip verified',
+  'p12-gc-open': '/dev/gc opened',
+  'p12fd-pre1': 'Growing fd table (phase 1/2)',
+  'p12fd-pre2': 'Growing fd table (phase 2/2)',
+  'p12fd-free-reclaim': 'fd-table reclaimed over stale GPU pages',
+  'p12fd-grow2': 'fd-table boundary reached',
+  'p12fd-fgetfl': 'Fake fd entry verified',
+  'p12fd-leak': 'Kernel pointer leak obtained',
+  'p12fd-fcred': 'ucred pointer obtained',
+  'p12fd-prison': 'Prison pointer located',
+  'p12fd-pipe2': 'Fake pipe channel prepared',
+  'p12fd-sigio-set': 'SIGIO hook armed',
+  'p12fd-sigio-verify': 'Kernel read/write channel verified',
+  'p12fd-proc': 'WebContent proc pointer located',
+  'p12fd-ucred': 'WebContent ucred located',
+  'p12fd-pipe-fake-forged': 'Fake pipe forged',
+  'p12fd-ucred-read': 'Current uid/euid read',
+  'p12fd-ucred-write': 'Writing uid=0 credentials',
+  'p12fd-ucred-readback': 'uid=0 credentials confirmed',
+  'p12fd-root-check': 'Root access confirmed',
+  'p12fd-jitshm533': 'jitshm RWX mapping created',
+  'p12fd-jitshm534': 'jitshm alias created',
+  'p12fd-secflags': 'security_flags write complete (Debug Settings)',
+  'p12fd-pt-leaf': 'Kernel page-table leaf found',
+  'p12fd-gpu-copymap': 'GPU copy mapping prepared',
+  'p12fd-gpu-leaf-patch': 'Patching GPU page-table leaf',
+  'p12fd-gpu-dma-submit': 'GPU physical write submitted',
+  'p12fd-gpu-dma-wait': 'GPU physical write completed',
+  'p12fd-gpu-leaf-verified': 'GPU physical write verified',
+  'p12fs-start': 'Inspecting filesystem',
+  'p12fs-open-root': 'Root filesystem vnode located',
+  'p12proc-1': 'Scanning processes for SceShellUI (1/22)',
+  'p12proc-5': 'Scanning processes for SceShellUI (5/22)',
+  'p12proc-10': 'Scanning processes for SceShellUI (10/22)',
+  'p12proc-15': 'Scanning processes for SceShellUI (15/22)',
+  'p12proc-20': 'Scanning processes for SceShellUI (20/22)',
+  'p12proc-22': 'Scanning processes for SceShellUI (22/22)',
+  'p12sh-fds': 'Swapping root/jail vnodes with SceShellUI',
+  'p12sh-fds-test': 'Testing sandbox filenamespace swap',
+  'p12esc2-wr-fd': 'filedesc vnodes swapped',
+  'p12esc2-verify': 'Sandbox escape verified (uid=0, not sandboxed)',
+  'p12esc2-jitshm477-rw': 'jitshm RW mapping ready',
+  'p12esc2-jitshm-copy': 'Native code copied into jitshm',
+  'p12esc2-jitshm-exec': 'Native shellcode execution verified',
+  'p12esc2-dynsc-run': 'Kernel syscall table resolved',
+  'p12esc2-elf-load': 'ELF loader smoke test passed',
+  'p12esc2-ld-jx-create': 'Creating jitshm mapping for elfldr',
+  'p12esc2-ld-jx-rwx': 'jitshm RWX mapping ready',
+  'p12esc2-ld-pipe': 'Payload_args pipes ready',
+  'p12esc2-pa-ready': 'SDK payload_args ready',
+  'p12esc2-elx-fetch': 'elfldr loaded from AppCache',
+  'p12esc2-elx-loaded': 'elfldr relocated in memory',
+  'p12esc2-elx-ret': 'ELF loader started on 127.0.0.1:9021',
+  'p12esc2-payload-fetch': 'Autoload payload loaded from AppCache',
+  'p12esc2-payload-sent': 'Payload sent to elfldr — starting Payload Manager'
+};
+const FR1420_MILESTONE_SEEN = Object.create(null);
+
+function fr1420Milestone(name, data) {
+  if (name === 'p12esc2-payload-fetch') {
+    const m = /len=(\d+)/.exec(data);
+    return 'Autoload payload loaded from AppCache' + (m ? ' (' + m[1] + ' bytes)' : '');
+  }
+  if (name === 'p12esc2-payload-sent') {
+    const m = /ok=(\d+)/.exec(data);
+    return 'Payload sent to elfldr' + (m ? (m[1] === '1' ? ' (ok)' : ' (FAILED)') : '');
+  }
+  return FR1420_MILESTONE_LOG[name] || '';
+}
+
 function flush_beacons() {
   const count = beacon_count;
   beacon_count = 0;
@@ -1590,9 +1669,26 @@ function flush_beacons() {
       for (let i = 0; i < count; i++) {
         const tag = BEACON_TAGS[i];
         const data = String(BEACON_DATA[i]);
-        if (tag === 'PROBE-POST' && /^(p12fd-free-reclaim|p12fd-grow2|p12fd-secflags|p12esc2-elx-fetch|p12esc2-elx-loaded|p12esc2-elx-ret)(?:\||$)/.test(data)) {
-          try { window.writeLog('[+] ' + data, 'success'); } catch (ignore_log) {}
-        }
+        const name = tag === 'PROBE-POST' ? data.split('|', 1)[0] : tag;
+        if (!FR1420_MILESTONE_LOG[name] || FR1420_MILESTONE_SEEN[name]) continue;
+        FR1420_MILESTONE_SEEN[name] = 1;
+        const msg = fr1420Milestone(name, data);
+        if (!msg) continue;
+        const failed = name === 'p12esc2-payload-sent' && /ok=0/.test(data);
+        const done = !failed && (
+          name === 'p12fd-free-reclaim' ||
+          name === 'p12fd-ucred-readback' ||
+          name === 'p12fd-root-check' ||
+          name === 'p12fd-secflags' ||
+          name === 'p12fd-gpu-leaf-verified' ||
+          name === 'p12esc2-verify' ||
+          name === 'p12esc2-elx-ret' ||
+          name === 'p12esc2-payload-sent'
+        );
+        try {
+          window.writeLog((failed ? '[-] ' : (done ? '[+] ' : '[*] ')) + msg,
+            failed ? 'error' : (done ? 'success' : 'info'));
+        } catch (ignore_log) {}
       }
     }
     return;

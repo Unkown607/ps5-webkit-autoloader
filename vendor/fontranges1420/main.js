@@ -88,6 +88,9 @@
     await load_script(BASE + 'src/core.js');
     logger.init();
     version.init();
+    var hud = document.getElementById('hud-fw');
+    if (hud) hud.textContent = 'FW ' + FW_VERSION;
+    logger.info('Starting PS5 ' + FW_VERSION + ' fontRanges WebKit chain...');
 
     if (version.console !== 5) throw new Error('Unsupported console ' + version.console);
     if (FW_VERSION !== '14.20') {
