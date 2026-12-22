@@ -21,6 +21,7 @@
   progress.setAttribute('aria-valuemin', '0');
   progress.setAttribute('aria-valuemax', '100');
   var bar = element('div', 'progressBar', progress);
+  element('div', 'activityBar', progress);
   var label = element('div', 'progressLabel', progress);
   var config = window.WKAL_PAGE || {};
   if (config.version) {
