@@ -122,34 +122,6 @@ body {
   transition: width 0.5s ease-in-out;
 }
 
-@-webkit-keyframes wkalActivity {
-  0% { -webkit-transform: translateX(-120%) translateZ(0); transform: translateX(-120%) translateZ(0); }
-  100% { -webkit-transform: translateX(460%) translateZ(0); transform: translateX(460%) translateZ(0); }
-}
-@keyframes wkalActivity {
-  0% { -webkit-transform: translateX(-120%) translateZ(0); transform: translateX(-120%) translateZ(0); }
-  100% { -webkit-transform: translateX(460%) translateZ(0); transform: translateX(460%) translateZ(0); }
-}
-#activityBar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 24%;
-  height: 100%;
-  background: -webkit-linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.35) 50%, rgba(255,255,255,0) 100%);
-  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.35) 50%, rgba(255,255,255,0) 100%);
-  pointer-events: none;
-  -webkit-transform: translateZ(0);
-  transform: translateZ(0);
-  -webkit-animation: wkalActivity 1.25s linear infinite;
-  animation: wkalActivity 1.25s linear infinite;
-}
-#progressContainer[data-state="done"] #activityBar,
-#progressContainer[data-state="error"] #activityBar,
-#progressContainer[data-state="stopped"] #activityBar {
-  display: none;
-}
-
 #progressLabel {
   position: absolute;
   top: 0;

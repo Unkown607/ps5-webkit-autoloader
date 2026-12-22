@@ -6,7 +6,6 @@
 
   var BASE = 'vendor/fontranges1420/';
   var LOAD_TIMEOUT_MS = 15000;
-  var scrollPending = false;
 
   function consoleEl() {
     return document.getElementById('console');
@@ -32,19 +31,6 @@
     }
     while (out.childNodes.length > 200) out.removeChild(out.firstChild);
     out.scrollTop = out.scrollHeight;
-    var scroller = out.parentNode;
-    if (scroller && typeof scroller.scrollTop === 'number') {
-      scroller.scrollTop = scroller.scrollHeight;
-      if (!scrollPending && typeof requestAnimationFrame === 'function') {
-        scrollPending = true;
-        requestAnimationFrame(function () {
-          scrollPending = false;
-          var now = consoleEl();
-          var wrap = now && now.parentNode;
-          if (wrap) wrap.scrollTop = wrap.scrollHeight;
-        });
-      }
-    }
     if (document.body && typeof window.scrollTo === 'function') {
       window.scrollTo(0, document.body.scrollHeight);
     }
@@ -102,10 +88,6 @@
     await load_script(BASE + 'src/core.js');
     logger.init();
     version.init();
-    var hud = document.getElementById('hud-fw');
-    if (hud) hud.textContent = 'FW ' + FW_VERSION;
-    var buildVersion = (window.WKAL_PAGE && window.WKAL_PAGE.version) ? window.WKAL_PAGE.version : 'dev';
-    logger.info('WebKit Autoloader ' + buildVersion + ' — starting PS5 ' + FW_VERSION + ' fontRanges chain...');
 
     if (version.console !== 5) throw new Error('Unsupported console ' + version.console);
     if (FW_VERSION !== '14.20') {
