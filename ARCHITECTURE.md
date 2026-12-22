@@ -57,7 +57,27 @@ The server's only selection logic is deciding per request whether to include the
 in memory or C variables.
 
 The Wobkot adapter rejects unsupported firmware before running WebKit. The active
-range is 3.00–13.60.
+range for the Wobkot/Relapse path is 3.00–13.60.
+
+## PS5 14.20 runtime (Unkown607 fork)
+
+`frontend/autoloader/index.html` dispatches `PlayStation 5/14.20` to the vendored
+`vendor/fontranges1420/` bundle (`main.js` → own core/ARW/ROP runtime and
+`boot.fast.js`) instead of Wobkot/Relapse. The vendored chain runs the CSSFontFace
+`fontRanges` UAF → native SROP → GPU stale-PTE fd-table reclaim → fake-pipe kernel
+read/write → `ucred` root → `security_flags` → SceShellUI sandbox escape → `jitshm`
+shellcode, then loads the vendored `elfldr.ps5.elf` (v0.50) on `127.0.0.1:9021`.
+
+The homescreen app runs from AppCache without the installer's `18181` HTTP server,
+so `boot.fast.js` fetches the cached `ps5-unified-autoloader` ELF and streams it
+over a raw loopback SROP socket (`socket`/`connect`/`write`/`close`) to `9021`.
+Unified-autoloader then launches `ps5_autoloader/autoload.txt` payloads if present,
+otherwise embedded Payload Manager v0.6.6 on port `8084`.
+
+The 14.20 chain currently runs as one synchronous JS turn (~35–40 s); the page log
+updates at the end of the run. A hardware cold reboot is required after installing
+the app; `/data/ps5_autoloader/autoload.txt` takes precedence over embedded
+Payload Manager.
 
 ## Build
 
