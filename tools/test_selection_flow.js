@@ -286,6 +286,41 @@ function testSelectExploit() {
       'src/http_server.c should still gate the manifest per request: ' + present);
   }
 
+  // 9. The modular entry page dispatches 14.20 to the vendored fontRanges
+  //    chain without loading Wobkot, and keeps the Wobkot path for <=13.60.
+  const autoloaderHtml = fs.readFileSync('frontend/autoloader/index.html', 'utf8');
+  function loadAutoloader(fw) {
+    const code = autoloaderHtml.match(/<script>([\s\S]*?)<\/script>/)[1]
+      .replaceAll('[[VERSION_PLACEHOLDER]]', 'test-version')
+      .replaceAll('[[BUILD_TIME_PLACEHOLDER]]', 'test-time')
+      .replaceAll('[[ELFLDR_FILENAME]]', 'elfldr-ps5.elf')
+      .replaceAll('[[PAYLOAD_ELF_FILENAME]]', 'autoload.elf');
+    const writes = [];
+    const sandbox = {
+      URLSearchParams,
+      navigator: { userAgent: 'PlayStation 5/' + fw },
+      location: { search: '' },
+      document: { write: value => writes.push(String(value)) },
+    };
+    sandbox.window = sandbox;
+    vm.createContext(sandbox);
+    vm.runInContext(code, sandbox);
+    return { writes, sandbox };
+  }
+  const frPage = loadAutoloader('14.20');
+  assert(frPage.writes.some(line => line.includes('vendor/fontranges1420/main.js')),
+    '14.20 page must load the vendored fontRanges entry');
+  assert(!frPage.writes.some(line => line.includes('wobkot')),
+    '14.20 page must not load Wobkot');
+  const wobPage = loadAutoloader('11.00');
+  assert(wobPage.writes.some(line => line.includes('src/wobkot_adapter.js')),
+    '<=13.60 page must load the Wobkot adapter');
+  assert(wobPage.writes.some(line => line.includes('src/site.js')),
+    '<=13.60 page must load the module site');
+  assert(!wobPage.writes.some(line => line.includes('fontranges1420')),
+    '<=13.60 page must not load the 14.20 chain');
+
   console.log('Selection flow passed: Wobkot Relapse dispatch, ' +
+    '14.20 fontRanges dispatch, ' +
     'orchestrator-first/autoload-last execution, and one modular index page.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
